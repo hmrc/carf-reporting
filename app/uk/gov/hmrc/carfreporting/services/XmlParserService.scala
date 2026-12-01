@@ -84,7 +84,7 @@ class XmlParserService @Inject (
 
   private def logParsingError[T](initialError: CarfError, correlationId: String): ResultT[T] = {
     logger.warn(
-      s"[XmlParserService][saveToRepository] XML Parsing Failure detected. < Error: $initialError, correlationId: $correlationId >"
+      s"[XmlParserService][logParsingError] XML Parsing Failure detected. < Error: $initialError, correlationId: $correlationId >"
     )
     ResultT.fromError(initialError)
   }
