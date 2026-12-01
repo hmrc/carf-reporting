@@ -8,7 +8,7 @@ POST        /validate-extract-xml/:carfId                   uk.gov.hmrc.carfrepo
 
 POST        /submit/:carfId                                 uk.gov.hmrc.carfreporting.controllers.SubmissionController.submit(carfId: String)
 
-POST        /fts/callback                                   uk.gov.hmrc.carfreporting.controllers.SDESCallbackController.callback
+POST        /fts/callback                                   uk.gov.hmrc.carfreporting.controllers.FtsCallbackController.callback
 
 GET         /submission-details/:uploadId/:carfId           uk.gov.hmrc.carfreporting.controllers.SubmissionDetailsController.getSubmissionDetailsByUploadId(uploadId: String, carfId: String)
 GET         /user-submission-history/:carfId/:page          uk.gov.hmrc.carfreporting.controllers.SubmissionDetailsController.getSubmissionDetailsByCarfId(carfId: String, page: Int)

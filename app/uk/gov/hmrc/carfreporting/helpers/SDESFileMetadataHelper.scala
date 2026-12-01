@@ -62,11 +62,11 @@ object SDESFileMetadataHelper extends Logging {
         List(
           Property(
             s"requestAdditionalDetail/$contactType/individualDetails/firstName",
-            subscriptionContact.individual.get.firstName
+            ind.firstName
           ),
           Property(
             s"requestAdditionalDetail/$contactType/individualDetails/lastName",
-            subscriptionContact.individual.get.lastName
+            ind.lastName
           )
         )
       case (None, Some(org))    => orgProperties(org)

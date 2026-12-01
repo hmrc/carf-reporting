@@ -43,7 +43,7 @@ class XmlValidationAndExtractionController @Inject() (
       request.body
         .validate[XmlValidationRequest]
         .fold(
-          invalid =>
+          _ =>
             logger.warn("[XmlValidationAndExtractionController][processXml] Failed to parse request body")
             Future.successful(BadRequest("Request body provided is invalid"))
           ,

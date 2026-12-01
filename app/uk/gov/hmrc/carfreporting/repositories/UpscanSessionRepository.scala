@@ -129,7 +129,7 @@ class UpscanSessionRepository @Inject() (
         .toFuture()
         .map(_ => Right(true))
         .recover {
-          case e: MongoWriteException =>
+          case _: MongoWriteException =>
             Left(
               MongoError(
                 "MongoWriteException from UpscanSessionRepository .insert - ensure no duplicate uploadId or reference"

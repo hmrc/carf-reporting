@@ -28,7 +28,7 @@ import uk.gov.hmrc.carfreporting.types.ResultT
 
 class SubmissionServiceSpec extends NoGuiceSpecBase with TestData {
 
-  private val mockSDESService              = mock[SDESService]
+  private val mockSDESService              = mock[FtsService]
   private val mockSubmissionRepository     = mock[SubmissionRepository]
   private val mockSubmissionHistoryService = mock[SubmissionHistoryService]
   private val mockAppConfig                = mock[AppConfig]

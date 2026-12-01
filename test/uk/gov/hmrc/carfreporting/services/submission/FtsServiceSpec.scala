@@ -24,27 +24,23 @@ import uk.gov.hmrc.carfreporting.base.{NoGuiceSpecBase, TestData}
 import uk.gov.hmrc.carfreporting.config.AppConfig
 import uk.gov.hmrc.carfreporting.connectors.FtsConnector
 import uk.gov.hmrc.carfreporting.helpers.SDESFileMetadataHelper
-import uk.gov.hmrc.carfreporting.models.ValidationStatus
 import uk.gov.hmrc.carfreporting.models.errors.ApiError.InternalServerError
 import uk.gov.hmrc.carfreporting.models.errors.{InvalidXmlError, XmlErrors}
 import uk.gov.hmrc.carfreporting.models.requests.sdes.*
 import uk.gov.hmrc.carfreporting.models.responses.FileListing
-import uk.gov.hmrc.carfreporting.models.submission.FileStatus
-import uk.gov.hmrc.carfreporting.repositories.SubmissionRepository
 import uk.gov.hmrc.carfreporting.services.XmlParserService
 import uk.gov.hmrc.carfreporting.types.ResultT
 
 import java.time.Instant
 import scala.concurrent.Future
 
-class SDESServiceSpec extends NoGuiceSpecBase with TestData {
+class FtsServiceSpec extends NoGuiceSpecBase with TestData {
 
-  val mockFtsConnector: FtsConnector                 = mock[FtsConnector]
-  val mockXmlParserService: XmlParserService         = mock[XmlParserService]
-  val mockSubmissionRepository: SubmissionRepository = mock[SubmissionRepository]
-  val mockAppConfig: AppConfig                       = mock[AppConfig]
+  val mockFtsConnector: FtsConnector         = mock[FtsConnector]
+  val mockXmlParserService: XmlParserService = mock[XmlParserService]
+  val mockAppConfig: AppConfig               = mock[AppConfig]
 
-  val service = new SDESService(mockFtsConnector, mockXmlParserService, mockSubmissionRepository, mockAppConfig)
+  val service = new FtsService(mockFtsConnector, mockXmlParserService, mockAppConfig)
 
   val testSubmissionTime: Instant = Instant.now()
   val testInformationType         = "carf-submission"
@@ -68,7 +64,7 @@ class SDESServiceSpec extends NoGuiceSpecBase with TestData {
 
   override def beforeEach(): Unit = {
     super.beforeEach()
-    reset(mockFtsConnector, mockXmlParserService, mockSubmissionRepository)
+    reset(mockFtsConnector, mockXmlParserService)
   }
 
   "SDESService" - {
@@ -103,14 +99,13 @@ class SDESServiceSpec extends NoGuiceSpecBase with TestData {
           .thenReturn(ResultT.fromValue(validExtractedBusinessRulesFileDetails))
 
         val result =
-          service.getAndProcessBusinessRulesResponseFile(testUploadId, testBusinessRulesFileName).value.futureValue
+          service.getAndProcessBusinessRulesResponseFile(testCorrelationId, testBusinessRulesFileName).value.futureValue
 
-        result mustBe Right(ValidationStatus.Accepted)
+        result mustBe Right(validExtractedBusinessRulesFileDetails)
 
         verify(mockFtsConnector, times(1)).getBusinessRulesFileListing()(any(), any())
         verify(mockXmlParserService, times(1))
-          .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testUploadId))
-        verify(mockSubmissionRepository, times(0)).updateStatus(any(), any())
+          .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testCorrelationId))
       }
 
       "must return the Rejected status when the file is found and the business rules result is Rejected" in {
@@ -120,13 +115,12 @@ class SDESServiceSpec extends NoGuiceSpecBase with TestData {
           .thenReturn(ResultT.fromValue(validExtractedBusinessRulesFileDetailsWithErrors))
 
         val result =
-          service.getAndProcessBusinessRulesResponseFile(testUploadId, testBusinessRulesFileName).value.futureValue
+          service.getAndProcessBusinessRulesResponseFile(testCorrelationId, testBusinessRulesFileName).value.futureValue
 
-        result mustBe Right(ValidationStatus.Rejected)
+        result mustBe Right(validExtractedBusinessRulesFileDetailsWithErrors)
 
         verify(mockXmlParserService, times(1))
-          .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testUploadId))
-        verify(mockSubmissionRepository, times(0)).updateStatus(any(), any())
+          .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testCorrelationId))
       }
 
       "must return an error when the file is found but XmlParserService returns an error" - {
@@ -137,14 +131,16 @@ class SDESServiceSpec extends NoGuiceSpecBase with TestData {
             .thenReturn(ResultT.fromError(xmlErrors))
 
           val result =
-            service.getAndProcessBusinessRulesResponseFile(testUploadId, testBusinessRulesFileName).value.futureValue
+            service
+              .getAndProcessBusinessRulesResponseFile(testCorrelationId, testBusinessRulesFileName)
+              .value
+              .futureValue
 
           result mustBe Left(xmlErrors)
 
           verify(mockFtsConnector, times(1)).getBusinessRulesFileListing()(any(), any())
           verify(mockXmlParserService, times(1))
-            .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testUploadId))
-          verify(mockSubmissionRepository, times(0)).updateStatus(any(), any())
+            .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testCorrelationId))
         }
 
         "when XmlParserService returns InvalidXmlError" in {
@@ -154,14 +150,16 @@ class SDESServiceSpec extends NoGuiceSpecBase with TestData {
             .thenReturn(ResultT.fromError(InvalidXmlError))
 
           val result =
-            service.getAndProcessBusinessRulesResponseFile(testUploadId, testBusinessRulesFileName).value.futureValue
+            service
+              .getAndProcessBusinessRulesResponseFile(testCorrelationId, testBusinessRulesFileName)
+              .value
+              .futureValue
 
           result mustBe Left(InvalidXmlError)
 
           verify(mockFtsConnector, times(1)).getBusinessRulesFileListing()(any(), any())
           verify(mockXmlParserService, times(1))
-            .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testUploadId))
-          verify(mockSubmissionRepository, times(0)).updateStatus(any(), any())
+            .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testCorrelationId))
         }
 
         "when XmlParserService returns InternalServerError" in {
@@ -171,44 +169,42 @@ class SDESServiceSpec extends NoGuiceSpecBase with TestData {
             .thenReturn(ResultT.fromError(InternalServerError))
 
           val result =
-            service.getAndProcessBusinessRulesResponseFile(testUploadId, testBusinessRulesFileName).value.futureValue
+            service
+              .getAndProcessBusinessRulesResponseFile(testCorrelationId, testBusinessRulesFileName)
+              .value
+              .futureValue
 
           result mustBe Left(InternalServerError)
 
           verify(mockFtsConnector, times(1)).getBusinessRulesFileListing()(any(), any())
           verify(mockXmlParserService, times(1))
-            .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testUploadId))
-          verify(mockSubmissionRepository, times(0)).updateStatus(any(), any())
+            .validateAndExtractBusinessRules(eqTo(testDownloadUrl), eqTo(testCorrelationId))
         }
       }
 
       "must return InternalServerError and update file status to UnexpectedError when the file is not found" in {
         when(mockFtsConnector.getBusinessRulesFileListing()(any(), any()))
           .thenReturn(ResultT.fromValue(Seq.empty[FileListing]))
-        when(mockSubmissionRepository.updateStatus(any(), any())).thenReturn(ResultT.fromValue(true))
 
         val result =
-          service.getAndProcessBusinessRulesResponseFile(testUploadId, testBusinessRulesFileName).value.futureValue
+          service.getAndProcessBusinessRulesResponseFile(testCorrelationId, testBusinessRulesFileName).value.futureValue
 
         result mustBe Left(InternalServerError)
 
         verify(mockFtsConnector, times(1)).getBusinessRulesFileListing()(any(), any())
-        verify(mockSubmissionRepository, times(1)).updateStatus(eqTo(testUploadId), eqTo(FileStatus.UnexpectedError))
         verify(mockXmlParserService, times(0)).validateAndExtractBusinessRules(any(), any())
       }
 
       "must return the error and update file status to UnexpectedError when the connector returns an error" in {
         when(mockFtsConnector.getBusinessRulesFileListing()(any(), any()))
           .thenReturn(ResultT.fromError(InternalServerError))
-        when(mockSubmissionRepository.updateStatus(any(), any())).thenReturn(ResultT.fromValue(true))
 
         val result =
-          service.getAndProcessBusinessRulesResponseFile(testUploadId, testBusinessRulesFileName).value.futureValue
+          service.getAndProcessBusinessRulesResponseFile(testCorrelationId, testBusinessRulesFileName).value.futureValue
 
         result mustBe Left(InternalServerError)
 
         verify(mockFtsConnector, times(1)).getBusinessRulesFileListing()(any(), any())
-        verify(mockSubmissionRepository, times(1)).updateStatus(eqTo(testUploadId), eqTo(FileStatus.UnexpectedError))
         verify(mockXmlParserService, times(0)).validateAndExtractBusinessRules(any(), any())
       }
     }

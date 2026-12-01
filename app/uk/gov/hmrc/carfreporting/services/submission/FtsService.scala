@@ -20,26 +20,23 @@ import play.api.Logging
 import uk.gov.hmrc.carfreporting.config.AppConfig
 import uk.gov.hmrc.carfreporting.connectors.FtsConnector
 import uk.gov.hmrc.carfreporting.helpers.SDESFileMetadataHelper
-import uk.gov.hmrc.carfreporting.models.{UploadId, ValidationStatus}
+import uk.gov.hmrc.carfreporting.models.ExtractedBusinessRulesFileDetails
 import uk.gov.hmrc.carfreporting.models.errors.ApiError.InternalServerError
 import uk.gov.hmrc.carfreporting.models.errors.{InvalidXmlError, XmlErrors}
 import uk.gov.hmrc.carfreporting.models.requests.SubmissionRequest
 import uk.gov.hmrc.carfreporting.models.requests.sdes.*
 import uk.gov.hmrc.carfreporting.models.requests.sdes.Algorithm.SHA256
-import uk.gov.hmrc.carfreporting.models.submission.FileStatus
-import uk.gov.hmrc.carfreporting.repositories.SubmissionRepository
 import uk.gov.hmrc.carfreporting.services.XmlParserService
 import uk.gov.hmrc.carfreporting.types.ResultT
 import uk.gov.hmrc.http.HeaderCarrier
 
 import java.time.Instant
 import javax.inject.Inject
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
-class SDESService @Inject() (
+class FtsService @Inject() (
     ftsConnector: FtsConnector,
     xmlParserService: XmlParserService,
-    repository: SubmissionRepository,
     appConfig: AppConfig
 )(implicit ec: ExecutionContext)
     extends Logging {
@@ -67,9 +64,9 @@ class SDESService @Inject() (
   }
 
   def getAndProcessBusinessRulesResponseFile(
-      uploadId: UploadId,
+      correlationId: String,
       fileName: String
-  )(implicit hc: HeaderCarrier): ResultT[ValidationStatus] =
+  )(implicit hc: HeaderCarrier): ResultT[ExtractedBusinessRulesFileDetails] =
     ResultT.fromFuture {
       ftsConnector.getBusinessRulesFileListing().value.flatMap {
         case Right(fileList) =>
@@ -77,19 +74,19 @@ class SDESService @Inject() (
             .find(_.filename == fileName)
             .fold {
               logger.warn(
-                s"[SDESService][getAndProcessBusinessRulesResponseFile] No file with matching file name in File Listing API response - uploadId: ${uploadId.value}"
+                s"[SDESService][getAndProcessBusinessRulesResponseFile] No file with matching file name in File Listing API response - correlationId: $correlationId"
               )
-              repository.updateStatus(uploadId, FileStatus.UnexpectedError).value.map(_ => Left(InternalServerError))
+              Future(Left(InternalServerError))
             } { fileListingRecord =>
               logger.info(
-                s"[SDESService][getAndProcessBusinessRulesResponseFile]\nStarting BR XML Validation <Upload ID: ${uploadId.value}>"
+                s"[SDESService][getAndProcessBusinessRulesResponseFile]\nStarting BR XML Validation <correlationId: $correlationId>"
               )
-              xmlParserService.validateAndExtractBusinessRules(fileListingRecord.downloadURL, uploadId).value.map {
+              xmlParserService.validateAndExtractBusinessRules(fileListingRecord.downloadURL, correlationId).value.map {
                 case Right(extractedFileDetails) =>
                   logger.info(
-                    s"[SDESService][getAndProcessBusinessRulesResponseFile]\nFinished BR XML Validation with success <Upload ID: ${uploadId.value}>"
+                    s"[SDESService][getAndProcessBusinessRulesResponseFile]\nFinished BR XML Validation with success <Upload ID: ${extractedFileDetails.uploadId.value}, correlationId: $correlationId>"
                   )
-                  Right(extractedFileDetails.validationResult.status)
+                  Right(extractedFileDetails)
                 case Left(xmlErrors: XmlErrors)  =>
                   logger.warn(
                     s"[SDESService][getAndProcessBusinessRulesResponseFile] Failed to validate XML with (${xmlErrors.errors.size}) schema error(s)"
@@ -109,7 +106,7 @@ class SDESService @Inject() (
           logger.warn(
             s"[SDESService][getAndProcessBusinessRulesResponseFile] Error getting business rules file listing: $error"
           )
-          repository.updateStatus(uploadId, FileStatus.UnexpectedError).value.map(_ => Left(error))
+          Future(Left(error))
       }
     }
 }
