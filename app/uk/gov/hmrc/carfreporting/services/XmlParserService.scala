@@ -115,6 +115,7 @@ class XmlParserService @Inject (
       } andThen { _ =>
         inputStream.close()
       } recover { e =>
+        inputStream.close()
         logger.warn(s"[XmlParserService][initiate] Fatal Error XML Stream Failed with message: ${e.getMessage}")
         Left(InternalServerError(e.getMessage))
       }
