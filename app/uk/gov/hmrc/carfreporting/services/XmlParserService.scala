@@ -144,7 +144,7 @@ class XmlParserService @Inject (
     env.resource(path) match
       case None      => ResultT.fromError(InternalServerError("Could not find file"))
       case Some(url) =>
-        Using(url.openStream())(_.readAllBytes()) match
+        Using(openStream(url))(_.readAllBytes()) match
           case Success(bytes)                    =>
             // In qa/live, the correlationId param here is from the 'second' callback and will *NOT* match
             // the conversation id (aka UploadId) from the original file. In local, since the 'second'
