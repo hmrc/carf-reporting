@@ -3,7 +3,7 @@
     <requestCommon>
         <receiptDate>2022-12-17T09:30:47Z</receiptDate>
         <regime>AEOI</regime>
-        <conversationID>3ada9236-21a6-4ad2-9f0c-f01shdt40c5</conversationID>
+        <conversationID>{{conversationId}}</conversationID>
         <schemaVersion>1.0.0</schemaVersion>
     </requestCommon>
     <requestDetail>

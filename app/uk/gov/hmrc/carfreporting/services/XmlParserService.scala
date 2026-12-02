@@ -27,11 +27,12 @@ import uk.gov.hmrc.carfreporting.models.submission.FileStatus
 import uk.gov.hmrc.carfreporting.repositories.SubmissionRepository
 import uk.gov.hmrc.carfreporting.types.ResultT
 
-import java.io.{BufferedInputStream, FileNotFoundException, InputStream}
+import java.io.{BufferedInputStream, ByteArrayInputStream, FileNotFoundException, InputStream}
 import java.net.{URI, URL}
+import java.nio.charset.StandardCharsets.UTF_8
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.Future
-import scala.util.{Failure, Success, Try}
+import scala.util.{Failure, Success, Try, Using}
 
 @Singleton
 class XmlParserService @Inject (
@@ -59,7 +60,7 @@ class XmlParserService @Inject (
   ): ResultT[ExtractedBusinessRulesFileDetails] =
     for {
       schema               <- loadSchema(BusinessRules)
-      inputStream          <- openInputStream(path).leftFlatMap(logParsingError(_, correlationId))
+      inputStream          <- openInputStream(path, correlationId).leftFlatMap(logParsingError(_, correlationId))
       extractedFileDetails <-
         initiate(schema, inputStream) { (schema, inputStream) =>
           dataHandlerService.businessRulesValidationAndExtraction(schema, inputStream)
@@ -127,10 +128,10 @@ class XmlParserService @Inject (
         )
     }
 
-  private def openInputStream(path: String): ResultT[InputStream] =
+  private def openInputStream(path: String, correlationId: String): ResultT[InputStream] =
     val raw = remoteUrl(path) match
       case Some(url) => ftsConnector.downloadBusinessRulesFile(url)
-      case None      => openLocal(path)
+      case None      => openLocal(path, correlationId)
     raw.map(new BufferedInputStream(_))
 
   // Only http(s) goes over the network. Other file paths (e.g: file:, jar: and classpath) stay local
@@ -139,12 +140,19 @@ class XmlParserService @Inject (
       .filter(uri => Option(uri.getScheme).exists(s => s.equalsIgnoreCase("http") || s.equalsIgnoreCase("https")))
       .flatMap(uri => Try(uri.toURL).toOption)
 
-  private def openLocal(path: String): ResultT[InputStream] =
+  private def openLocal(path: String, correlationId: String): ResultT[InputStream] =
     env.resource(path) match
       case None      => ResultT.fromError(InternalServerError("Could not find file"))
       case Some(url) =>
-        Try(openStream(url)) match
-          case Success(in)                       => ResultT.fromValue(in)
+        Using(url.openStream())(_.readAllBytes()) match
+          case Success(bytes)                    =>
+            // In qa/live, the correlationId param here is from the 'second' callback and will *NOT* match
+            // the conversation id (aka UploadId) from the original file. In local, since the 'second'
+            // callback is made by Stubs, the correlation id *WILL* match the Upload Id, so updating the
+            // conversation id in this file with the correlation id will allow us to match the BRE file
+            // to the original file submission and update the status correctly.
+            val xml = new String(bytes, UTF_8).replace("{{conversationId}}", correlationId)
+            ResultT.fromValue(new ByteArrayInputStream(xml.getBytes(UTF_8)))
           case Failure(_: FileNotFoundException) =>
             ResultT.fromError(InternalServerError("File not found exception"))
           case Failure(e)                        =>

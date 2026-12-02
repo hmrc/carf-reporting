@@ -39,7 +39,7 @@ trait TestData {
 
   val uuid: String = UUID.randomUUID().toString
 
-  val testUploadId           = UploadId("3ada9236-21a6-4ad2-9f0c-f01shdt40c5")
+  val testUploadId           = UploadId("{{conversationId}}")
   val testCorrelationId      = "testCorrelationId"
   val testReference          = Reference("11370e18-6e24-453e-b45a-76d3e32ea33d")
   inline val testDownloadUrl = "https://bucketName.s3.eu-west-2.amazonaws.com?1235676"
@@ -160,7 +160,7 @@ trait TestData {
   )
 
   val validExtractedBusinessRulesFileDetailsWithErrors = ExtractedBusinessRulesFileDetails(
-    UploadId("3ada9236-21a6-4ad2-9f0c-f01shdt40c5"),
+    UploadId("{{conversationId}}"),
     businessRuleValidationErrors,
     ValidationResult(ValidationStatus.fromString("Rejected"))
   )
