@@ -32,7 +32,7 @@ import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
 class SubmissionService @Inject() (
-    sdesService: SDESService,
+    ftsService: FtsService,
     repository: SubmissionRepository,
     submissionHistoryService: SubmissionHistoryService,
     appConfig: AppConfig
@@ -55,7 +55,7 @@ class SubmissionService @Inject() (
     )
     for {
       _      <- repository.insert(submissionCache)
-      result <- sdesService.sendNotification(submissionRequest, submissionTime)
+      result <- ftsService.sendNotification(submissionRequest, submissionTime)
     } yield result
   }
 

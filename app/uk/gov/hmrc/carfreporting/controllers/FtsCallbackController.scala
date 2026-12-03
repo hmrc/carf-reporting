@@ -19,24 +19,23 @@ package uk.gov.hmrc.carfreporting.controllers
 import play.api.Logging
 import play.api.libs.json.JsValue
 import play.api.mvc.{Action, ControllerComponents}
-import uk.gov.hmrc.carfreporting.models.{UploadId, ValidationStatus}
 import uk.gov.hmrc.carfreporting.models.requests.sdes.CallbackRequest
 import uk.gov.hmrc.carfreporting.models.submission.NotificationType.*
 import uk.gov.hmrc.carfreporting.models.submission.SubmissionDetailsCache
+import uk.gov.hmrc.carfreporting.models.{UploadId, ValidationStatus}
 import uk.gov.hmrc.carfreporting.repositories.SubmissionRepository
-import uk.gov.hmrc.carfreporting.services.submission.{EmailService, SDESService, SubmissionService}
+import uk.gov.hmrc.carfreporting.services.submission.{EmailService, FtsService, SubmissionService}
 import uk.gov.hmrc.http.HeaderCarrier
-import uk.gov.hmrc.carfreporting.services.submission.{SDESService, SubmissionService}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
-class SDESCallbackController @Inject() (
+class FtsCallbackController @Inject() (
     cc: ControllerComponents,
     submissionService: SubmissionService,
-    sdesService: SDESService,
+    ftsService: FtsService,
     submissionRepository: SubmissionRepository,
     emailService: EmailService
 )(implicit e: ExecutionContext)
@@ -66,11 +65,11 @@ class SDESCallbackController @Inject() (
                   InternalServerError("Unexpected error")
               }
             case FileReady                    =>
-              sdesService.getAndProcessBusinessRulesResponseFile(valid.correlationID, valid.filename).value.map {
-                case Right(status) =>
-                  triggerStatusEmails(valid.correlationID, status)
+              ftsService.getAndProcessBusinessRulesResponseFile(valid.correlationID.value, valid.filename).value.map {
+                case Right(businessRuleFileDetails) =>
+                  triggerStatusEmails(businessRuleFileDetails.uploadId, businessRuleFileDetails.validationResult.status)
                   Ok
-                case Left(error)   =>
+                case Left(error)                    =>
                   logger.warn(s"[SDESCallbackController][callback] Unexpected error with message: ${error.message}")
                   InternalServerError("Unexpected error")
               }

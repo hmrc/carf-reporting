@@ -94,13 +94,13 @@ class XmlDataHandlerService @Inject() extends Logging {
       case Success(extractedFileDetails)                                                        =>
         reader.close()
         resolveErrors(errors, Right(extractedFileDetails))
-      case Failure(e: XmlStreamFailSafeException)                                               =>
+      case Failure(_: XmlStreamFailSafeException)                                               =>
         reader.close()
         resolveErrors(errors, Left(XmlErrors(Vector.empty)))
       case Failure(e) if e.getMessage == "No match found for provided Validation status string" =>
         reader.close()
         resolveErrors(errors, Left(XmlErrors(Vector.empty)))
-      case Failure(e)                                                                           =>
+      case Failure(_)                                                                           =>
         reader.close()
         Left(InvalidXmlError)
     }

@@ -160,7 +160,7 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
         when(mockFtsConnector.downloadBusinessRulesFile(eqTo(testUrlAsURL)))
           .thenReturn(testInputStreamSuccess)
 
-        val result = service.validateAndExtractBusinessRules(testUrl, testUploadId).value.futureValue
+        val result = service.validateAndExtractBusinessRules(testUrl, testCorrelationId).value.futureValue
 
         result mustBe Right(validExtractedBusinessRulesFileDetails)
 
@@ -178,13 +178,13 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
         when(mockFtsConnector.downloadBusinessRulesFile(eqTo(testUrlAsURL)))
           .thenReturn(ResultT.fromError(ApiInternalServerError("unexpected error")))
 
-        val result = service.validateAndExtractBusinessRules(testUrl, testUploadId).value.futureValue
+        val result = service.validateAndExtractBusinessRules(testUrl, testCorrelationId).value.futureValue
 
         result mustBe Left(ApiInternalServerError("unexpected error"))
 
         verify(mockXmlDataHandlerService, never()).businessRulesValidationAndExtraction(any(), any())
         verify(mockFtsConnector, times(1)).downloadBusinessRulesFile(eqTo(testUrlAsURL))
-        verify(mockSubmissionRepository, times(1)).updateStatus(any(), any())
+        verify(mockSubmissionRepository, never()).updateStatus(any(), any())
         verify(mockSubmissionRepository, never()).updateStatusWithErrors(any(), any(), any())
       }
 
@@ -193,7 +193,8 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
           .thenReturn(Right(validExtractedBusinessRulesFileDetails))
         when(mockSubmissionRepository.updateStatus(any(), any())).thenReturn(ResultT.fromValue(true))
 
-        val result = service.validateAndExtractBusinessRules(testFileLocationThatExists, testUploadId).value.futureValue
+        val result =
+          service.validateAndExtractBusinessRules(testFileLocationThatExists, testCorrelationId).value.futureValue
 
         result mustBe Right(validExtractedBusinessRulesFileDetails)
 
@@ -209,12 +210,12 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
       "must return an internal server error when path is NOT a url but doesn't exist" in {
         when(mockSubmissionRepository.updateStatus(any(), any())).thenReturn(ResultT.fromValue(true))
 
-        val result = service.validateAndExtractBusinessRules("/any", testUploadId).value.futureValue
+        val result = service.validateAndExtractBusinessRules("/any", testCorrelationId).value.futureValue
 
         result mustBe Left(InternalServerError("Could not find file"))
 
         verify(mockXmlDataHandlerService, never()).businessRulesValidationAndExtraction(any(), any())
-        verify(mockSubmissionRepository, times(1)).updateStatus(any(), any())
+        verify(mockSubmissionRepository, never()).updateStatus(any(), any())
         verify(mockFtsConnector, never()).downloadBusinessRulesFile(any())
       }
 
@@ -225,14 +226,14 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
           serviceWhereOpenFails(testFileLocationThatExists, new FileNotFoundException("missing"))
 
         val result = serviceWithFileNotFound
-          .validateAndExtractBusinessRules(testFileLocationThatExists, testUploadId)
+          .validateAndExtractBusinessRules(testFileLocationThatExists, testCorrelationId)
           .value
           .futureValue
 
         result mustBe Left(InternalServerError("File not found exception"))
 
         verify(mockXmlDataHandlerService, never()).businessRulesValidationAndExtraction(any(), any())
-        verify(mockSubmissionRepository, times(1)).updateStatus(any(), any())
+        verify(mockSubmissionRepository, never()).updateStatus(any(), any())
         verify(mockFtsConnector, never()).downloadBusinessRulesFile(any())
         verify(mockSubmissionRepository, never()).updateStatusWithErrors(any(), any(), any())
       }
@@ -243,14 +244,14 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
         val serviceWithFileNotFound = serviceWhereOpenFails(testFileLocationThatExists, new IOException("boom"))
 
         val result = serviceWithFileNotFound
-          .validateAndExtractBusinessRules(testFileLocationThatExists, testUploadId)
+          .validateAndExtractBusinessRules(testFileLocationThatExists, testCorrelationId)
           .value
           .futureValue
 
         result mustBe Left(InternalServerError("Unexpected error opening file"))
 
         verify(mockXmlDataHandlerService, never()).businessRulesValidationAndExtraction(any(), any())
-        verify(mockSubmissionRepository, times(1)).updateStatus(any(), any())
+        verify(mockSubmissionRepository, never()).updateStatus(any(), any())
         verify(mockFtsConnector, never()).downloadBusinessRulesFile(any())
         verify(mockSubmissionRepository, never()).updateStatusWithErrors(any(), any(), any())
       }
@@ -261,7 +262,7 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
         when(mockSubmissionRepository.updateStatus(any(), any())).thenReturn(ResultT.fromValue(true))
         when(mockFtsConnector.downloadBusinessRulesFile(any())).thenReturn(testInputStreamSuccess)
 
-        val result = service.validateAndExtractBusinessRules(testUrl, testUploadId).value.futureValue
+        val result = service.validateAndExtractBusinessRules(testUrl, testCorrelationId).value.futureValue
 
         result mustBe Right(validExtractedBusinessRulesFileDetails)
 
@@ -279,7 +280,7 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
         when(mockSubmissionRepository.updateStatusWithErrors(any(), any(), any())).thenReturn(ResultT.fromValue(true))
         when(mockFtsConnector.downloadBusinessRulesFile(any())).thenReturn(testInputStreamSuccess)
 
-        val result = service.validateAndExtractBusinessRules(testUrl, testUploadId).value.futureValue
+        val result = service.validateAndExtractBusinessRules(testUrl, testCorrelationId).value.futureValue
 
         result mustBe Right(validExtractedBusinessRulesFileDetailsWithErrors)
 
@@ -298,7 +299,7 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
           .thenReturn(ResultT.fromValue(true))
         when(mockFtsConnector.downloadBusinessRulesFile(any())).thenReturn(testInputStreamSuccess)
 
-        val result = service.validateAndExtractBusinessRules(testUrl, testUploadId).value.futureValue
+        val result = service.validateAndExtractBusinessRules(testUrl, testCorrelationId).value.futureValue
 
         result match {
           case Left(e: XmlErrors) =>
@@ -308,31 +309,24 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
         }
 
         verify(mockXmlDataHandlerService, times(1)).businessRulesValidationAndExtraction(any(), any())
-        verify(mockSubmissionRepository, times(1)).updateStatus(
-          argThat(_ == testUploadId),
-          argThat(_ == FileStatus.UnprocessableErrorFile)
-        )
+        verify(mockSubmissionRepository, never()).updateStatus(any(), any())
         verify(mockSubmissionRepository, never()).updateStatusWithErrors(any(), any(), any())
       }
 
-      "must return an InvalidXmlError when XmlDataHandlerService returns InvalidXmlError (the XML is completely " +
-        "malformed)" in {
-          when(mockXmlDataHandlerService.businessRulesValidationAndExtraction(any(), any()))
-            .thenReturn(Left(InvalidXmlError))
-          when(mockSubmissionRepository.updateStatus(any(), any())).thenReturn(ResultT.fromValue(true))
-          when(mockFtsConnector.downloadBusinessRulesFile(any())).thenReturn(testInputStreamSuccess)
+      "must return an InvalidXmlError when XmlDataHandlerService returns InvalidXmlError (the XML is completely malformed)" in {
+        when(mockXmlDataHandlerService.businessRulesValidationAndExtraction(any(), any()))
+          .thenReturn(Left(InvalidXmlError))
+        when(mockSubmissionRepository.updateStatus(any(), any())).thenReturn(ResultT.fromValue(true))
+        when(mockFtsConnector.downloadBusinessRulesFile(any())).thenReturn(testInputStreamSuccess)
 
-          val result = service.validateAndExtractBusinessRules(testUrl, testUploadId).value.futureValue
+        val result = service.validateAndExtractBusinessRules(testUrl, testCorrelationId).value.futureValue
 
-          result mustBe Left(InvalidXmlError)
+        result mustBe Left(InvalidXmlError)
 
-          verify(mockXmlDataHandlerService, times(1)).businessRulesValidationAndExtraction(any(), any())
-          verify(mockSubmissionRepository, times(1)).updateStatus(
-            argThat(_ == testUploadId),
-            argThat(_ == FileStatus.UnprocessableErrorFile)
-          )
-          verify(mockSubmissionRepository, never()).updateStatusWithErrors(any(), any(), any())
-        }
+        verify(mockXmlDataHandlerService, times(1)).businessRulesValidationAndExtraction(any(), any())
+        verify(mockSubmissionRepository, never()).updateStatus(any(), any())
+        verify(mockSubmissionRepository, never()).updateStatusWithErrors(any(), any(), any())
+      }
 
       "must return an InternalServerError when businessRulesValidationAndExtraction throws an exception" in {
         when(mockXmlDataHandlerService.businessRulesValidationAndExtraction(any(), any()))
@@ -340,19 +334,15 @@ class XmlParserServiceSpec extends NoGuiceSpecBase with TestData {
         when(mockSubmissionRepository.updateStatus(any(), any())).thenReturn(ResultT.fromValue(true))
         when(mockFtsConnector.downloadBusinessRulesFile(any())).thenReturn(testInputStreamSuccess)
 
-        val result = service.validateAndExtractBusinessRules(testUrl, testUploadId).value.futureValue
+        val result = service.validateAndExtractBusinessRules(testUrl, testCorrelationId).value.futureValue
 
         result match {
-          case Left(e: InternalServerError) =>
-            e.message must include("unexpected explosion")
+          case Left(e: InternalServerError) => e.message must include("unexpected explosion")
           case _                            => fail()
         }
 
         verify(mockXmlDataHandlerService, times(1)).businessRulesValidationAndExtraction(any(), any())
-        verify(mockSubmissionRepository, times(1)).updateStatus(
-          argThat(_ == testUploadId),
-          argThat(_ == FileStatus.UnprocessableErrorFile)
-        )
+        verify(mockSubmissionRepository, never()).updateStatus(any(), any())
         verify(mockSubmissionRepository, never()).updateStatusWithErrors(any(), any(), any())
       }
     }

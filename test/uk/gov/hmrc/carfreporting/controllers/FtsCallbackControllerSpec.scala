@@ -17,29 +17,28 @@
 package uk.gov.hmrc.carfreporting.controllers
 
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{never, reset, times, verify, verifyNoInteractions, when}
+import org.mockito.Mockito.*
 import org.scalatest.concurrent.Eventually
 import play.api.libs.json.Json
 import play.api.test.Helpers.*
 import uk.gov.hmrc.carfreporting.base.SpecBase
-import uk.gov.hmrc.carfreporting.models.ValidationStatus
 import uk.gov.hmrc.carfreporting.models.errors.InternalServerError
 import uk.gov.hmrc.carfreporting.models.submission.SubmissionDetailsCache
 import uk.gov.hmrc.carfreporting.repositories.SubmissionRepository
-import uk.gov.hmrc.carfreporting.services.submission.{EmailService, SDESService, SubmissionService}
+import uk.gov.hmrc.carfreporting.services.submission.{EmailService, FtsService, SubmissionService}
 import uk.gov.hmrc.carfreporting.types.ResultT
 
 import scala.concurrent.Future
 
-class SDESCallbackControllerSpec extends SpecBase with Eventually {
+class FtsCallbackControllerSpec extends SpecBase with Eventually {
 
   private val mockSubmissionService    = mock[SubmissionService]
-  private val mockSdesService          = mock[SDESService]
+  private val mockSdesService          = mock[FtsService]
   private val mockSubmissionRepository = mock[SubmissionRepository]
   private val mockEmailService         = mock[EmailService]
 
-  val testController: SDESCallbackController =
-    new SDESCallbackController(
+  val testController: FtsCallbackController =
+    new FtsCallbackController(
       cc,
       mockSubmissionService,
       mockSdesService,
@@ -62,7 +61,7 @@ class SDESCallbackControllerSpec extends SpecBase with Eventually {
        |  "filename": "br-file.xml",
        |  "checksumAlgorithm": "SHA-256",
        |  "checksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-       |  "correlationID": "${testUploadId.value}"
+       |  "correlationID": "$testCorrelationId"
        |}
        |""".stripMargin
   )
@@ -126,14 +125,16 @@ class SDESCallbackControllerSpec extends SpecBase with Eventually {
 
         "must return OK (200) and send the passed emails when the business rules result is Accepted" in {
           when(mockSdesService.getAndProcessBusinessRulesResponseFile(any(), any())(any()))
-            .thenReturn(ResultT.fromValue(ValidationStatus.Accepted))
+            .thenReturn(ResultT.fromValue(validExtractedBusinessRulesFileDetails))
           when(mockSubmissionRepository.findByUploadId(any()))
             .thenReturn(ResultT.fromValue(Option(testSubmissionDetailsCache)))
 
           val result = testController.callback(fakeRequestWithJsonBody(fileReadyBody))
 
           status(result) mustEqual OK
-          verify(mockSdesService).getAndProcessBusinessRulesResponseFile(eqTo(testUploadId), eqTo("br-file.xml"))(any())
+          verify(mockSdesService).getAndProcessBusinessRulesResponseFile(eqTo(testCorrelationId), eqTo("br-file.xml"))(
+            any()
+          )
 
           eventually {
             verify(mockEmailService, times(1)).sendFilePassedEmails(eqTo(testSubmissionDetailsCache))(any())
@@ -144,7 +145,7 @@ class SDESCallbackControllerSpec extends SpecBase with Eventually {
 
         "must return OK (200) and send the failed emails when the business rules result is Rejected" in {
           when(mockSdesService.getAndProcessBusinessRulesResponseFile(any(), any())(any()))
-            .thenReturn(ResultT.fromValue(ValidationStatus.Rejected))
+            .thenReturn(ResultT.fromValue(validExtractedBusinessRulesFileDetailsWithErrors))
           when(mockSubmissionRepository.findByUploadId(any()))
             .thenReturn(ResultT.fromValue(Option(testSubmissionDetailsCache)))
 
@@ -161,7 +162,7 @@ class SDESCallbackControllerSpec extends SpecBase with Eventually {
 
         "must return OK (200) and send no emails when the submission is not found" in {
           when(mockSdesService.getAndProcessBusinessRulesResponseFile(any(), any())(any()))
-            .thenReturn(ResultT.fromValue(ValidationStatus.Accepted))
+            .thenReturn(ResultT.fromValue(validExtractedBusinessRulesFileDetails))
           when(mockSubmissionRepository.findByUploadId(any()))
             .thenReturn(ResultT.fromValue(Option.empty[SubmissionDetailsCache]))
 
@@ -176,7 +177,7 @@ class SDESCallbackControllerSpec extends SpecBase with Eventually {
 
         "must return OK (200) and send no emails when the repository read fails" in {
           when(mockSdesService.getAndProcessBusinessRulesResponseFile(any(), any())(any()))
-            .thenReturn(ResultT.fromValue(ValidationStatus.Accepted))
+            .thenReturn(ResultT.fromValue(validExtractedBusinessRulesFileDetails))
           when(mockSubmissionRepository.findByUploadId(any()))
             .thenReturn(ResultT.fromError(InternalServerError("Mongo down")))
 
@@ -191,7 +192,7 @@ class SDESCallbackControllerSpec extends SpecBase with Eventually {
 
         "must still return OK (200) when sending the emails fails" in {
           when(mockSdesService.getAndProcessBusinessRulesResponseFile(any(), any())(any()))
-            .thenReturn(ResultT.fromValue(ValidationStatus.Accepted))
+            .thenReturn(ResultT.fromValue(validExtractedBusinessRulesFileDetails))
           when(mockSubmissionRepository.findByUploadId(any()))
             .thenReturn(ResultT.fromValue(Option(testSubmissionDetailsCache)))
           when(mockEmailService.sendFilePassedEmails(any())(any()))
@@ -215,7 +216,9 @@ class SDESCallbackControllerSpec extends SpecBase with Eventually {
           status(result)          mustEqual INTERNAL_SERVER_ERROR
           contentAsString(result) mustEqual "Unexpected error"
 
-          verify(mockSdesService).getAndProcessBusinessRulesResponseFile(eqTo(testUploadId), eqTo("br-file.xml"))(any())
+          verify(mockSdesService).getAndProcessBusinessRulesResponseFile(eqTo(testCorrelationId), eqTo("br-file.xml"))(
+            any()
+          )
           verifyNoInteractions(mockSubmissionRepository)
           verifyNoInteractions(mockEmailService)
         }
