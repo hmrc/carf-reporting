@@ -17,7 +17,6 @@
 package uk.gov.hmrc.carfreporting.models
 
 import play.api.libs.json.*
-import uk.gov.hmrc.carfreporting.config.Constants
 
 enum ReportType(val description: String) {
   case TestData extends ReportType("Test data")
@@ -53,51 +52,4 @@ object ReportType {
     },
     Writes(reportType => JsString(reportType.toString))
   )
-}
-
-extension (details: ExtractedCarfFileDetails) {
-
-  def getReportType: ReportType = {
-    import ReportType.{format as _, *}
-
-    if (details.isTestData) {
-      TestData
-    } else {
-      details.messageTypeIndic match {
-        case Constants.carf701MessageTypeIndic =>
-          if (details.hasOtherNexus && !details.hasCryptoUsers)
-            NotificationOfReportingOutsideUk
-          else if (details.docTypeIndic.contains(Constants.oecd0DocTypeIndic))
-            AdditionalInformationForExistingReport
-          else
-            NewInformation
-
-        case Constants.carf702MessageTypeIndic =>
-          details.docTypeIndic match {
-            case Some(Constants.deletionDocTypeIndic) =>
-              DeletionOfExistingReport
-
-            case Some(Constants.oecd0DocTypeIndic) | Some(Constants.correctionDocTypeIndic) =>
-              if (details.allCryptoUsersAreCorrections || !details.hasCryptoUsers)
-                CorrectedInformationForExistingReport
-              else if (
-                details.docTypeIndic.contains(Constants.oecd0DocTypeIndic) &&
-                details.allCryptoUsersAreDeletions
-              )
-                DeletedInformationForExistingReport
-              else
-                CorrectedAndDeletedInformationForExistingReport
-
-            case _ =>
-              ReportableInformationFallback
-          }
-
-        case Constants.nilReportMessageTypeIndic =>
-          NilReport
-
-        case _ =>
-          ReportableInformationFallback
-      }
-    }
-  }
 }

@@ -62,13 +62,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456786",
               rcaspName = Some("Test-Only Exchange Ltd"),
               messageTypeIndic = "CARF701",
-              hasOtherNexus = false,
-              hasCryptoUsers = false,
-              docTypeIndic = Some("OECD10"),
-              isTestData = true,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = false,
-              reportType = Some(ReportType.TestData)
+              reportType = ReportType.TestData
             )
           )
         }
@@ -89,13 +83,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456787",
               rcaspName = None,
               messageTypeIndic = "CARF703",
-              hasOtherNexus = false,
-              hasCryptoUsers = false,
-              docTypeIndic = None,
-              isTestData = false,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = false,
-              reportType = Some(ReportType.NilReport)
+              reportType = ReportType.NilReport
             )
           )
         }
@@ -116,13 +104,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456787",
               rcaspName = Some("Cross-Border Exchange Ltd"),
               messageTypeIndic = "CARF701",
-              hasOtherNexus = true,
-              hasCryptoUsers = false,
-              docTypeIndic = Some("OECD1"),
-              isTestData = false,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = false,
-              reportType = Some(ReportType.NotificationOfReportingOutsideUk)
+              reportType = ReportType.NotificationOfReportingOutsideUk
             )
           )
         }
@@ -143,13 +125,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456782",
               rcaspName = Some("Production Typical Exchange Ltd"),
               messageTypeIndic = "CARF701",
-              hasOtherNexus = false,
-              hasCryptoUsers = true,
-              docTypeIndic = Some("OECD1"),
-              isTestData = false,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = false,
-              reportType = Some(ReportType.NewInformation)
+              reportType = ReportType.NewInformation
             )
           )
         }
@@ -170,13 +146,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456782",
               rcaspName = Some("Production Typical Exchange Ltd"),
               messageTypeIndic = "CARF701",
-              hasOtherNexus = false,
-              hasCryptoUsers = true,
-              docTypeIndic = Some("OECD0"),
-              isTestData = false,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = false,
-              reportType = Some(ReportType.AdditionalInformationForExistingReport)
+              reportType = ReportType.AdditionalInformationForExistingReport
             )
           )
         }
@@ -197,13 +167,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456788",
               rcaspName = Some("Deletions Exchange Ltd"),
               messageTypeIndic = "CARF702",
-              hasOtherNexus = false,
-              hasCryptoUsers = false,
-              docTypeIndic = Some("OECD3"),
-              isTestData = false,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = false,
-              reportType = Some(ReportType.DeletionOfExistingReport)
+              reportType = ReportType.DeletionOfExistingReport
             )
           )
         }
@@ -224,13 +188,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456788",
               rcaspName = Some("Corrections Exchange Ltd"),
               messageTypeIndic = "CARF702",
-              hasOtherNexus = false,
-              hasCryptoUsers = true,
-              docTypeIndic = Some("OECD2"),
-              isTestData = false,
-              allCryptoUsersAreCorrections = true,
-              allCryptoUsersAreDeletions = false,
-              reportType = Some(ReportType.CorrectedInformationForExistingReport)
+              reportType = ReportType.CorrectedInformationForExistingReport
             )
           )
         }
@@ -251,13 +209,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456788",
               rcaspName = Some("Deletions Exchange Ltd"),
               messageTypeIndic = "CARF702",
-              hasOtherNexus = false,
-              hasCryptoUsers = true,
-              docTypeIndic = Some("OECD0"),
-              isTestData = false,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = true,
-              reportType = Some(ReportType.DeletedInformationForExistingReport)
+              reportType = ReportType.DeletedInformationForExistingReport
             )
           )
         }
@@ -278,13 +230,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456788",
               rcaspName = Some("John Smith"),
               messageTypeIndic = "CARF702",
-              hasOtherNexus = false,
-              hasCryptoUsers = true,
-              docTypeIndic = Some("OECD2"),
-              isTestData = false,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = false,
-              reportType = Some(ReportType.CorrectedAndDeletedInformationForExistingReport)
+              reportType = ReportType.CorrectedAndDeletedInformationForExistingReport
             )
           )
         }
@@ -305,13 +251,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "ZMCAR0123456780",
               rcaspName = Some("John Smith"),
               messageTypeIndic = "CARF702",
-              hasOtherNexus = false,
-              hasCryptoUsers = true,
-              docTypeIndic = Some("OECD1"),
-              isTestData = false,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = true,
-              reportType = Some(ReportType.ReportableInformationFallback)
+              reportType = ReportType.ReportableInformationFallback
             )
           )
         }
@@ -332,13 +272,7 @@ class XmlDataHandlerServiceSpec extends NoGuiceSpecBase with TestData {
               sendingEntityIn = "missing",
               rcaspName = Some("Acme Crypto Exchange Ltd"),
               messageTypeIndic = "CARF701",
-              hasOtherNexus = false,
-              hasCryptoUsers = true,
-              docTypeIndic = Some("OECD1"),
-              isTestData = false,
-              allCryptoUsersAreCorrections = false,
-              allCryptoUsersAreDeletions = false,
-              reportType = Some(ReportType.NewInformation)
+              reportType = ReportType.NewInformation
             )
           )
         }

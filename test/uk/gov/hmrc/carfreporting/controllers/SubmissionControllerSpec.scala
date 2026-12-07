@@ -76,12 +76,7 @@ class SubmissionControllerSpec extends SpecBase {
              |    "sendingEntityIn": "${extractedFileDetailsCarf.sendingEntityIn}",
              |    "rcaspName": "${extractedFileDetailsCarf.rcaspName.get}",
              |    "messageTypeIndic": "${extractedFileDetailsCarf.messageTypeIndic}",
-             |    "hasOtherNexus": ${extractedFileDetailsCarf.hasOtherNexus.toString},
-             |    "hasCryptoUsers": ${extractedFileDetailsCarf.hasCryptoUsers.toString},
-             |    "docTypeIndic": "${extractedFileDetailsCarf.docTypeIndic.get}",
-             |    "isTestData": ${extractedFileDetailsCarf.isTestData},
-             |    "allCryptoUsersAreCorrections": ${extractedFileDetailsCarf.allCryptoUsersAreCorrections},
-             |    "allCryptoUsersAreDeletions": ${extractedFileDetailsCarf.allCryptoUsersAreDeletions}
+             |    "reportType": "${extractedFileDetailsCarf.reportType}"
              |  }
              |}
              |""".stripMargin
