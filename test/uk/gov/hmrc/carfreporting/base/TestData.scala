@@ -89,22 +89,14 @@ trait TestData {
 
   val uploadRejected: UploadStatus.UploadRejected = UploadRejected(errorDetails("REJECTED"))
 
-  private val baseExtractedFileDetailsCarf = ExtractedCarfFileDetails(
-    messageRefId = "MSG-2024-0001",
-    sendingEntityIn = "SENDER-001",
-    rcaspName = Some("Acme Crypto Exchange Ltd"),
-    messageTypeIndic = "CARF701",
-    hasOtherNexus = false,
-    hasCryptoUsers = true,
-    docTypeIndic = Some("OECD1"),
-    isTestData = false,
-    allCryptoUsersAreCorrections = false,
-    allCryptoUsersAreDeletions = false
-  )
-
-  // TODO: remove the copy when reportType is made required (follow-up ticket CARF-743)
   val extractedFileDetailsCarf: ExtractedCarfFileDetails =
-    baseExtractedFileDetailsCarf.copy(reportType = Some(baseExtractedFileDetailsCarf.getReportType))
+    ExtractedCarfFileDetails(
+      messageRefId = "MSG-2024-0001",
+      sendingEntityIn = "SENDER-001",
+      rcaspName = Some("Acme Crypto Exchange Ltd"),
+      messageTypeIndic = "CARF701",
+      reportType = ReportType.NewInformation
+    )
 
   val xmlErrors = XmlErrors(
     errors = Vector(
@@ -263,7 +255,7 @@ trait TestData {
     subscriptionDetails = displaySubscriptionDetailsOrg,
     submissionTime = Instant.ofEpochSecond(1),
     lastStatusUpdateTime = Instant.now.truncatedTo(ChronoUnit.SECONDS),
-    businessRuleErrors = ValidationErrors.apply()
+    businessRuleErrors = ValidationErrors()
   )
 
   val submissionDetailsList: Seq[SubmissionDetailsCache] = Seq(

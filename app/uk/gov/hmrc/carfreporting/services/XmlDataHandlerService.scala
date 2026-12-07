@@ -183,25 +183,69 @@ class XmlDataHandlerService @Inject() extends Logging {
         case _ => // Nothing
       }
 
-    val extractedFileDetails = ExtractedCarfFileDetails(
-      messageRefId = messageRefId,
-      sendingEntityIn = if sendingEntityIn.isEmpty then "missing" else sendingEntityIn,
-      rcaspName = if messageTypeIndic == nilReportMessageTypeIndic then None else rcaspName,
+    val isTestData = {
+      val docTypeIndics = rcaspDocTypeIndic.fold(List.empty)(List(_)) ++ cryptoUserDocTypeIndics
+      docTypeIndics.exists(docTypeIndic => testDataDocTypeIndics.contains(docTypeIndic))
+    }
+
+    val allCryptoUsersAreCorrections =
+      cryptoUserDocTypeIndics.nonEmpty && cryptoUserDocTypeIndics.forall(_ == correctionDocTypeIndic)
+
+    val allCryptoUsersAreDeletions =
+      cryptoUserDocTypeIndics.nonEmpty && cryptoUserDocTypeIndics.forall(_ == deletionDocTypeIndic)
+
+    val reportType = calculateReportType(
       messageTypeIndic = messageTypeIndic,
       hasOtherNexus = hasOtherNexus,
       hasCryptoUsers = hasCryptoUsers,
       docTypeIndic = rcaspDocTypeIndic,
-      isTestData = {
-        val docTypeIndics = rcaspDocTypeIndic.fold(List.empty)(List(_)) ++ cryptoUserDocTypeIndics
-        docTypeIndics.exists(docTypeIndic => testDataDocTypeIndics.contains(docTypeIndic))
-      },
-      allCryptoUsersAreCorrections =
-        cryptoUserDocTypeIndics.nonEmpty && cryptoUserDocTypeIndics.forall(_ == correctionDocTypeIndic),
-      allCryptoUsersAreDeletions =
-        cryptoUserDocTypeIndics.nonEmpty && cryptoUserDocTypeIndics.forall(_ == deletionDocTypeIndic)
+      isTestData = isTestData,
+      allCryptoUsersAreCorrections = allCryptoUsersAreCorrections,
+      allCryptoUsersAreDeletions = allCryptoUsersAreDeletions
     )
-    extractedFileDetails.copy(reportType = Some(extractedFileDetails.getReportType))
+
+    ExtractedCarfFileDetails(
+      messageRefId = messageRefId,
+      sendingEntityIn = if sendingEntityIn.isEmpty then "missing" else sendingEntityIn,
+      rcaspName = if messageTypeIndic == nilReportMessageTypeIndic then None else rcaspName,
+      messageTypeIndic = messageTypeIndic,
+      reportType = reportType
+    )
   }
+
+  private def calculateReportType(
+      messageTypeIndic: String,
+      hasOtherNexus: Boolean,
+      hasCryptoUsers: Boolean,
+      docTypeIndic: Option[String],
+      isTestData: Boolean,
+      allCryptoUsersAreCorrections: Boolean,
+      allCryptoUsersAreDeletions: Boolean
+  ): ReportType =
+    if (isTestData) {
+      ReportType.TestData
+    } else {
+      messageTypeIndic match {
+        case `carf701MessageTypeIndic` =>
+          if (hasOtherNexus && !hasCryptoUsers) ReportType.NotificationOfReportingOutsideUk
+          else if (docTypeIndic.contains(oecd0DocTypeIndic)) ReportType.AdditionalInformationForExistingReport
+          else ReportType.NewInformation
+
+        case `carf702MessageTypeIndic` =>
+          docTypeIndic match {
+            case Some(`deletionDocTypeIndic`)                               => ReportType.DeletionOfExistingReport
+            case Some(`oecd0DocTypeIndic`) | Some(`correctionDocTypeIndic`) =>
+              if (allCryptoUsersAreCorrections || !hasCryptoUsers) ReportType.CorrectedInformationForExistingReport
+              else if (docTypeIndic.contains(oecd0DocTypeIndic) && allCryptoUsersAreDeletions)
+                ReportType.DeletedInformationForExistingReport
+              else ReportType.CorrectedAndDeletedInformationForExistingReport
+            case _                                                          => ReportType.ReportableInformationFallback
+          }
+
+        case `nilReportMessageTypeIndic` => ReportType.NilReport
+        case _                           => ReportType.ReportableInformationFallback
+      }
+    }
 
   private def readBusinessRulesXml(reader: XMLStreamReader2): ExtractedBusinessRulesFileDetails = {
     import xmlElements.BusinessRulesRequestDetail.*
@@ -304,5 +348,4 @@ class XmlDataHandlerService @Inject() extends Logging {
     NonEmptyChain
       .fromSeq(errors.toSeq)
       .fold(responseWithoutErrors)(nec => Left(XmlErrors(nec.toNonEmptyVector.toVector)))
-
 }

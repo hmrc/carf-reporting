@@ -19,7 +19,7 @@ package uk.gov.hmrc.carfreporting.services.submission
 import play.api.Logging
 import uk.gov.hmrc.carfreporting.config.Constants.*
 import uk.gov.hmrc.carfreporting.connectors.{EmailConnector, EmailSent, EmailStatus}
-import uk.gov.hmrc.carfreporting.models.{getReportType, ExtractedCarfFileDetails, ReportType}
+import uk.gov.hmrc.carfreporting.models.{ExtractedCarfFileDetails, ReportType}
 import uk.gov.hmrc.carfreporting.models.submission.*
 import uk.gov.hmrc.carfreporting.utils.EmailDateTimeFormatter
 import uk.gov.hmrc.http.HeaderCarrier
@@ -42,9 +42,7 @@ class EmailService @Inject() (
       "fileId"     -> details.messageRefId,
       "rcaspId"    -> details.sendingEntityIn,
       "rcaspName"  -> rcaspName(submission),
-      "reportType" -> details.reportType
-        .getOrElse(details.getReportType)
-        .description // TODO: remove getOrElse when doing CARF-743
+      "reportType" -> details.reportType.description
     )
 
     val userRecipientList = userRecipients(submission)
@@ -146,7 +144,7 @@ class EmailService @Inject() (
 
   private def rcaspName(submission: SubmissionDetailsCache): String = {
     val details = submission.extractedFileDetails
-    if (details.reportType.contains(ReportType.NilReport)) managementRcaspName(submission)
+    if (details.reportType == ReportType.NilReport) managementRcaspName(submission)
     else details.rcaspName.getOrElse(managementRcaspName(submission))
   }
 
@@ -157,7 +155,7 @@ class EmailService @Inject() (
     }
 
   private def rcaspLabel(details: ExtractedCarfFileDetails): String =
-    if (details.reportType.contains(ReportType.NilReport)) "RCASP" else "RCASP (RCASP Name)"
+    if (details.reportType == ReportType.NilReport) "RCASP" else "RCASP (RCASP Name)"
 
   private def logOutcome(context: String, statuses: List[EmailStatus]): Unit = {
     val sent   = statuses.count(_ == EmailSent)

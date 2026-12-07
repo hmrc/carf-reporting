@@ -53,8 +53,7 @@ class EmailServiceSpec extends SpecBase {
   private val nilReportDetails = extractedFileDetailsCarf.copy(
     messageTypeIndic = nilReportMessageTypeIndic,
     rcaspName = None,
-    docTypeIndic = None,
-    reportType = Some(ReportType.NilReport)
+    reportType = ReportType.NilReport
   )
 
   private val passedCommon = Map(
@@ -307,7 +306,7 @@ class EmailServiceSpec extends SpecBase {
       }
 
       "must use the reportType already stored on the file details when there is one" in {
-        val details = extractedFileDetailsCarf.copy(reportType = Some(ReportType.DeletionOfExistingReport))
+        val details = extractedFileDetailsCarf.copy(reportType = ReportType.DeletionOfExistingReport)
 
         service.sendFilePassedEmails(submission(orgSubscription, rcaspUser, details)).futureValue
 
@@ -315,25 +314,6 @@ class EmailServiceSpec extends SpecBase {
           userEmail,
           carfFilePassedUserTemplateId,
           passedUserParams(testOrgContactName) + ("reportType" -> "Deletion of the whole of an existing report")
-        )
-      }
-
-      "must work out the reportType from the file details when none is stored" in {
-        val details = extractedFileDetailsCarf.copy(
-          messageTypeIndic = carf702MessageTypeIndic,
-          hasCryptoUsers = true,
-          docTypeIndic = Some(correctionDocTypeIndic),
-          allCryptoUsersAreCorrections = true,
-          allCryptoUsersAreDeletions = false,
-          reportType = None
-        )
-
-        service.sendFilePassedEmails(submission(orgSubscription, rcaspUser, details)).futureValue
-
-        verifySent(
-          userEmail,
-          carfFilePassedUserTemplateId,
-          passedUserParams(testOrgContactName) + ("reportType" -> "Corrected information for an existing report")
         )
       }
 
